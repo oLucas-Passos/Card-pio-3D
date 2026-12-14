@@ -85,7 +85,7 @@
     </div>
     <model-viewer id="mv" camera-controls touch-action="pan-y" auto-rotate shadow-intensity="1.2"
       shadow-softness="0.8" exposure="1.05" environment-image="neutral" camera-orbit="30deg 70deg auto"
-      ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor">
+      ar ar-modes="scene-viewer quick-look webxr" ar-scale="fixed" ar-placement="floor">
       <button slot="ar-button" class="ar-btn">📱 Ver na minha mesa</button>
       <div class="no-ar" id="no-ar" hidden>
         Abra este site no celular (Android com Chrome ou iPhone com Safari) para ver na câmera.
@@ -153,14 +153,30 @@
     mv.src = b.dataset.modelo;
     mv.alt = "Modelo 3D de " + b.dataset.nome;
     dlg.showModal();
-    mv.updateComplete?.then(() => {
-      document.getElementById("no-ar").hidden = mv.canActivateAR;
-    });
+    mv.updateComplete?.then(() => mostrarAjuda(false));
   });
   document.getElementById("v-close").onclick = () => dlg.close();
-  mv.addEventListener("load", () => {
-    document.getElementById("no-ar").hidden = mv.canActivateAR;
-  });
+
+  // Mensagem de ajuda quando o AR não roda (principalmente Android)
+  const noAr = document.getElementById("no-ar");
+  const isAndroid = /android/i.test(navigator.userAgent);
+  const inAppBrowser = /instagram|fbav|fban|whatsapp|line\/|tiktok/i.test(navigator.userAgent);
+  const ajudaAndroid =
+    "Não deu pra abrir a câmera. No Android: abra este link direto no <b>Chrome</b> " +
+    "(não pelo WhatsApp/Instagram) e confira se o app " +
+    "<a href='https://play.google.com/store/apps/details?id=com.google.ar.core' style='color:#ffb020'>" +
+    "Google Play Services para RA</a> está instalado e atualizado.";
+  function mostrarAjuda(forcar) {
+    if (isAndroid && (forcar || inAppBrowser)) { noAr.innerHTML = ajudaAndroid; noAr.hidden = false; }
+    else noAr.hidden = mv.canActivateAR;
+  }
+  mv.addEventListener("load", () => mostrarAjuda(false));
+  mv.addEventListener("ar-status", (e) => { if (e.detail.status === "failed") mostrarAjuda(true); });
+  // Quando o Scene Viewer falha, o Android volta pra página com esse marcador na URL
+  if (location.hash.includes("no-ar-fallback")) {
+    history.replaceState(null, "", location.pathname);
+    setTimeout(() => alert("Não deu pra abrir a câmera nesse celular.\n\nAbra o link no Chrome e instale/atualize o app \"Google Play Services para RA\" na Play Store."), 300);
+  }
 </script>
 </body>
 </html>
