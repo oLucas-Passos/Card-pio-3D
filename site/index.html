@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cardápio 3D</title>
+<meta name="theme-color" content="#1a1410">
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+<style>
+  :root {
+    --bg: #1a1410; --card: #261d17; --line: #3a2d24;
+    --text: #f6efe8; --muted: #b8a797; --accent: #ffb020; --accent-ink: #2a1a00;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.4;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header { padding: 28px 20px 12px; max-width: 640px; margin: 0 auto; }
+  header h1 { font-size: 1.7rem; letter-spacing: -0.02em; }
+  header p { color: var(--muted); margin-top: 4px; }
+
+  nav { position: sticky; top: 0; z-index: 5; background: var(--bg);
+    border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; gap: 8px; overflow-x: auto; padding: 10px 20px;
+    max-width: 640px; margin: 0 auto; scrollbar-width: none; }
+  nav a { flex: none; color: var(--muted); text-decoration: none; padding: 6px 14px;
+    border: 1px solid var(--line); border-radius: 999px; font-size: 0.9rem; }
+
+  main { max-width: 640px; margin: 0 auto; padding: 8px 20px 40px; }
+  h2 { font-size: 1.15rem; margin: 26px 0 12px; scroll-margin-top: 64px; }
+
+  .item { display: flex; gap: 14px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 12px; margin-bottom: 12px; align-items: center; }
+  .thumb { flex: none; width: 92px; height: 92px; border-radius: 12px; background: #1f1712;
+    position: relative; overflow: hidden; }
+  .thumb model-viewer { width: 100%; height: 100%; --poster-color: transparent; pointer-events: none; }
+  .thumb .emoji { display: grid; place-items: center; height: 100%; font-size: 2.6rem; }
+  .info { flex: 1; min-width: 0; }
+  .info h3 { font-size: 1rem; }
+  .info p { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; gap: 8px; }
+  .price { font-weight: 700; }
+  .btn3d { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 700;
+    font-size: 0.85rem; padding: 8px 12px; border-radius: 999px; cursor: pointer; }
+  .tag { font-size: 0.75rem; color: var(--muted); }
+
+  /* visualizador */
+  dialog { border: 0; padding: 0; width: 100%; max-width: 640px; height: 100%; max-height: 100%;
+    background: var(--bg); color: var(--text); margin: auto; }
+  @media (min-width: 700px) { dialog { height: 86vh; border-radius: 20px; } }
+  dialog::backdrop { background: rgba(0,0,0,.7); }
+  .viewer { display: flex; flex-direction: column; height: 100%; }
+  .viewer-top { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; }
+  .viewer-top h3 { font-size: 1.1rem; }
+  .close { background: var(--card); border: 1px solid var(--line); color: var(--text);
+    width: 40px; height: 40px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; }
+  #mv { flex: 1; width: 100%; background: radial-gradient(circle at 50% 45%, #3a2b20, #1a1410 70%); }
+  .ar-btn { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%);
+    border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 1rem;
+    padding: 14px 22px; border-radius: 999px; box-shadow: 0 6px 24px rgba(0,0,0,.4); cursor: pointer;
+    white-space: nowrap; }
+  .hint { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 12px 16px 18px; }
+  .no-ar { position: absolute; left: 16px; right: 16px; bottom: 16px; text-align: center;
+    background: rgba(0,0,0,.55); padding: 10px 12px; border-radius: 12px; font-size: 0.85rem; color: var(--muted); }
+  model-viewer[ar-status="session-started"] .ar-btn { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍔 Lanchonete Exemplo</h1>
+  <p>Toque em <b>Ver em 3D</b> e veja o lanche na sua mesa pela câmera.</p>
+</header>
+
+<nav><div class="wrap" id="tabs"></div></nav>
+<main id="menu"></main>
+
+<dialog id="viewer">
+  <div class="viewer">
+    <div class="viewer-top">
+      <h3 id="v-title"></h3>
+      <button class="close" id="v-close" aria-label="Fechar">✕</button>
+    </div>
+    <model-viewer id="mv" camera-controls touch-action="pan-y" auto-rotate shadow-intensity="1.2"
+      shadow-softness="0.8" exposure="1.05" environment-image="neutral" camera-orbit="30deg 70deg auto"
+      ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor">
+      <button slot="ar-button" class="ar-btn">📱 Ver na minha mesa</button>
+      <div class="no-ar" id="no-ar" hidden>
+        Abra este site no celular (Android com Chrome ou iPhone com Safari) para ver na câmera.
+      </div>
+    </model-viewer>
+    <p class="hint">Arraste pra girar • Pinça pra dar zoom • No AR, aponte a câmera pra mesa</p>
+  </div>
+</dialog>
+
+<script type="module">
+  // ====== EDITE AQUI O SEU CARDÁPIO ======
+  // "modelo": caminho do .glb (deixe vazio se o item ainda não tem 3D)
+  const cardapio = [
+    { categoria: "Lanches", itens: [
+      { nome: "X-Burguer", desc: "Pão com gergelim, carne 150g, queijo, alface e tomate.", preco: 28.9, modelo: "modelos/xburguer.glb", emoji: "🍔" },
+      { nome: "X-Bacon", desc: "Carne 150g, queijo, bacon crocante e maionese da casa.", preco: 32.9, modelo: "", emoji: "🥓" },
+      { nome: "X-Salada Duplo", desc: "Duas carnes, dois queijos, alface, tomate e cebola.", preco: 38.9, modelo: "", emoji: "🍔" },
+    ]},
+    { categoria: "Bebidas", itens: [
+      { nome: "Refrigerante 500ml", desc: "Lata ou copo com gelo.", preco: 8.0, modelo: "modelos/refri.glb", emoji: "🥤" },
+      { nome: "Suco natural", desc: "Laranja, limão ou maracujá.", preco: 10.0, modelo: "", emoji: "🧃" },
+    ]},
+    { categoria: "Porções", itens: [
+      { nome: "Batata frita", desc: "Porção de 400g com cheddar e bacon.", preco: 24.9, modelo: "", emoji: "🍟" },
+    ]},
+  ];
+  // =======================================
+
+  const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const slug = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w]+/g, "-").toLowerCase();
+
+  document.getElementById("tabs").innerHTML = cardapio
+    .map((c) => `<a href="#${slug(c.categoria)}">${esc(c.categoria)}</a>`).join("");
+
+  document.getElementById("menu").innerHTML = cardapio.map((c) => `
+    <h2 id="${slug(c.categoria)}">${esc(c.categoria)}</h2>
+    ${c.itens.map((it, i) => `
+      <div class="item">
+        <div class="thumb">
+          ${it.modelo
+            ? `<model-viewer src="${esc(it.modelo)}" loading="lazy" camera-orbit="30deg 65deg auto" environment-image="neutral" interaction-prompt="none" disable-zoom></model-viewer>`
+            : `<div class="emoji">${it.emoji}</div>`}
+        </div>
+        <div class="info">
+          <h3>${esc(it.nome)}</h3>
+          <p>${esc(it.desc)}</p>
+          <div class="row">
+            <span class="price">${brl(it.preco)}</span>
+            ${it.modelo
+              ? `<button class="btn3d" data-modelo="${esc(it.modelo)}" data-nome="${esc(it.nome)}">Ver em 3D</button>`
+              : `<span class="tag">3D em breve</span>`}
+          </div>
+        </div>
+      </div>`).join("")}
+  `).join("");
+
+  const dlg = document.getElementById("viewer");
+  const mv = document.getElementById("mv");
+
+  document.getElementById("menu").addEventListener("click", (e) => {
+    const b = e.target.closest(".btn3d");
+    if (!b) return;
+    document.getElementById("v-title").textContent = b.dataset.nome;
+    mv.src = b.dataset.modelo;
+    mv.alt = "Modelo 3D de " + b.dataset.nome;
+    dlg.showModal();
+    mv.updateComplete?.then(() => {
+      document.getElementById("no-ar").hidden = mv.canActivateAR;
+    });
+  });
+  document.getElementById("v-close").onclick = () => dlg.close();
+  mv.addEventListener("load", () => {
+    document.getElementById("no-ar").hidden = mv.canActivateAR;
+  });
+</script>
+</body>
+</html>
